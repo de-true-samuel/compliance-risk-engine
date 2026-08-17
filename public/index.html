@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Compliance & Transaction Risk Engine Dashboard</title>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="dark-theme">
+    <div class="app-container">
+        <!-- Header -->
+        <header class="main-header">
+            <div class="logo-area">
+                <span class="pulse-dot"></span>
+                <h1>Compliance &amp; Risk Engine</h1>
+                <span class="badge">MVP</span>
+            </div>
+            <div class="system-status">
+                <span class="status-label">Engine Status:</span>
+                <span class="status-val text-success">ONLINE</span>
+            </div>
+        </header>
+
+        <!-- Stats Overview Cards -->
+        <section class="stats-overview">
+            <div class="stat-card">
+                <div class="stat-icon bg-blue-trans">📊</div>
+                <div class="stat-info">
+                    <span class="stat-title">Transactions Screened</span>
+                    <h3 id="stat-total-tx">0</h3>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon bg-orange-trans">⚠️</div>
+                <div class="stat-info">
+                    <span class="stat-title">Active Alerts</span>
+                    <h3 id="stat-active-alerts">0</h3>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon bg-purple-trans">💼</div>
+                <div class="stat-info">
+                    <span class="stat-title">Open Cases</span>
+                    <h3 id="stat-open-cases">0</h3>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon bg-red-trans">🚫</div>
+                <div class="stat-info">
+                    <span class="stat-title">Blocked Rate</span>
+                    <h3 id="stat-blocked-rate">0.0%</h3>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Workspace Layout -->
+        <main class="main-workspace">
+            
+            <!-- Left Side: Simulator and Results -->
+            <section class="workspace-left">
+                <div class="card panel-simulator">
+                    <div class="card-header">
+                        <h2>Transaction Simulator</h2>
+                        <div class="quick-templates">
+                            <button class="btn btn-sm btn-outline" id="btn-tmpl-normal">Normal</button>
+                            <button class="btn btn-sm btn-outline" id="btn-tmpl-high">High Amt</button>
+                            <button class="btn btn-sm btn-outline" id="btn-tmpl-watchlist">Sanction</button>
+                            <button class="btn btn-sm btn-outline" id="btn-tmpl-geo">High Geo</button>
+                            <button class="btn btn-sm btn-outline" id="btn-tmpl-velocity">Velocity</button>
+                        </div>
+                    </div>
+                    <form id="simulator-form" class="simulator-form">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="tx-id">Transaction ID</label>
+                                <div class="input-with-btn">
+                                    <input type="text" id="tx-id" required placeholder="TX10023">
+                                    <button type="button" class="btn btn-outline" id="btn-gen-txid" title="Generate UUID">🔄</button>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="customer-id">Customer / Sender ID</label>
+                                <input type="text" id="customer-id" required placeholder="cust_alice">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="sender-name">Sender Name</label>
+                                <input type="text" id="sender-name" required placeholder="Alice Smith">
+                            </div>
+                            <div class="form-group">
+                                <label for="receiver-name">Receiver Name</label>
+                                <input type="text" id="receiver-name" required placeholder="Bob Johnson">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="tx-amount">Amount</label>
+                                <input type="number" id="tx-amount" required min="0.01" step="0.01" placeholder="150.00">
+                            </div>
+                            <div class="form-group">
+                                <label for="tx-currency">Currency</label>
+                                <input type="text" id="tx-currency" value="USD" placeholder="USD">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="source-country">Source Country (ISO-2)</label>
+                                <input type="text" id="source-country" required maxlength="2" placeholder="US">
+                            </div>
+                            <div class="form-group">
+                                <label for="dest-country">Destination Country (ISO-2)</label>
+                                <input type="text" id="dest-country" required maxlength="2" placeholder="UK">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block" id="btn-submit-tx">Evaluate Transaction</button>
+                    </form>
+                </div>
+
+                <!-- Simulation Result Display -->
+                <div class="card panel-result hidden" id="panel-result">
+                    <div class="card-header">
+                        <h2>Evaluation Result</h2>
+                        <span class="badge" id="res-reused">Reused Cache</span>
+                    </div>
+                    <div class="result-body">
+                        <div class="result-decision-card" id="result-decision-container">
+                            <div class="decision-header">
+                                <span class="decision-label">Decision</span>
+                                <h2 id="res-decision">APPROVED</h2>
+                            </div>
+                            <div class="score-display">
+                                <span class="score-num" id="res-score">0</span>
+                                <span class="score-label" id="res-category">LOW RISK</span>
+                            </div>
+                        </div>
+
+                        <div class="result-details">
+                            <div class="detail-item">
+                                <span class="detail-label">Transaction ID:</span>
+                                <strong id="res-tx-id">-</strong>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Triggered Rules:</span>
+                                <div id="res-rules" class="triggered-rules-list">
+                                    <span class="empty-text">None</span>
+                                </div>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Alerts Raised:</span>
+                                <div id="res-alerts" class="alerts-raised-list">
+                                    <span class="empty-text">None</span>
+                                </div>
+                            </div>
+                            <div class="detail-item" id="res-case-item">
+                                <span class="detail-label">Case Created:</span>
+                                <strong id="res-case-id" class="text-orange">-</strong>
+                            </div>
+                        </div>
+
+                        <button class="btn btn-secondary btn-block" id="btn-view-audit">View Live Audit Timeline</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Side: Operational Console tabs (Cases, Alerts, Timeline, Config) -->
+            <section class="workspace-right">
+                <div class="card tab-container">
+                    <div class="tab-header">
+                        <button class="tab-btn active" data-tab="tab-cases">💼 Cases</button>
+                        <button class="tab-btn" data-tab="tab-alerts">⚠️ Alerts</button>
+                        <button class="tab-btn" data-tab="tab-timeline" id="tab-btn-timeline">⏱️ Audit Timeline</button>
+                        <button class="tab-btn" data-tab="tab-config">⚙️ Configuration</button>
+                    </div>
+
+                    <!-- Cases Tab -->
+                    <div class="tab-content active" id="tab-cases">
+                        <div class="tab-sub-header">
+                            <h3>Case Management Console</h3>
+                            <select id="case-status-filter" class="form-control select-sm">
+                                <option value="">All Statuses</option>
+                                <option value="OPEN">Open</option>
+                                <option value="UNDER_REVIEW">Under Review</option>
+                                <option value="RESOLVED">Resolved</option>
+                                <option value="ESCALATED">Escalated</option>
+                            </select>
+                        </div>
+                        <div class="cases-list-container" id="cases-list">
+                            <div class="loading">Loading cases...</div>
+                        </div>
+
+                        <!-- Case Detail Modal/Panel inside cases tab -->
+                        <div class="case-detail-panel hidden" id="case-detail-panel">
+                            <div class="case-detail-header">
+                                <h3>Case Details - Case ID <span id="cd-id">1</span></h3>
+                                <button class="btn-close" id="btn-close-case-detail">&times;</button>
+                            </div>
+                            <div class="case-detail-grid">
+                                <div class="case-info-block">
+                                    <p><strong>Transaction ID:</strong> <span id="cd-txid">TX123</span></p>
+                                    <p><strong>Sender:</strong> <span id="cd-sender">Alice</span></p>
+                                    <p><strong>Receiver:</strong> <span id="cd-receiver">Bob</span></p>
+                                    <p><strong>Amount:</strong> <span id="cd-amount">$10.00</span></p>
+                                    <p><strong>Risk Score:</strong> <span class="badge" id="cd-score">40</span> (<span id="cd-category">MEDIUM</span>)</p>
+                                </div>
+                                <div class="case-info-block">
+                                    <p><strong>Route:</strong> <span id="cd-route">US -> NG</span></p>
+                                    <p><strong>Opened At:</strong> <span id="cd-opened">2026-08-17</span></p>
+                                    <p><strong>Closed At:</strong> <span id="cd-closed">-</span></p>
+                                    <p><strong>Triggered Rules:</strong> <span id="cd-rules">-</span></p>
+                                </div>
+                            </div>
+
+                            <hr class="divider">
+
+                            <div class="case-actions">
+                                <div class="form-group">
+                                    <label for="cd-assignee">Assignee</label>
+                                    <input type="text" id="cd-assignee" placeholder="Unassigned">
+                                </div>
+                                <div class="form-group">
+                                    <label for="cd-status">Status</label>
+                                    <select id="cd-status" class="form-control">
+                                        <option value="OPEN">OPEN</option>
+                                        <option value="UNDER_REVIEW">UNDER_REVIEW</option>
+                                        <option value="RESOLVED">RESOLVED</option>
+                                        <option value="ESCALATED">ESCALATED</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="case-notes-section">
+                                <label>Investigation Logs &amp; Notes</label>
+                                <pre id="cd-notes" class="notes-display">No notes added.</pre>
+                                <div class="note-append">
+                                    <textarea id="cd-new-note" placeholder="Write analyst observation..."></textarea>
+                                    <button class="btn btn-sm btn-secondary" id="btn-save-case-changes">Apply Case Changes</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Alerts Tab -->
+                    <div class="tab-content" id="tab-alerts">
+                        <div class="tab-sub-header">
+                            <h3>Real-time Alerts Queue</h3>
+                            <button class="btn btn-sm btn-outline" id="btn-refresh-alerts">Refresh</button>
+                        </div>
+                        <div class="alerts-list-container" id="alerts-list">
+                            <div class="loading">Loading alerts...</div>
+                        </div>
+                    </div>
+
+                    <!-- Audit Timeline Tab -->
+                    <div class="tab-content" id="tab-timeline">
+                        <div class="tab-sub-header">
+                            <h3>Transaction Audit Trail</h3>
+                            <div class="timeline-tx-selector">
+                                <label for="timeline-tx-id">Select Tx ID:</label>
+                                <div class="input-with-btn">
+                                    <input type="text" id="timeline-tx-id" placeholder="Submit a transaction or enter ID">
+                                    <button class="btn btn-outline" id="btn-load-timeline">Load</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="timeline-container" id="timeline-list">
+                            <div class="timeline-empty-state">
+                                <div class="timeline-empty-icon">🕒</div>
+                                <p>Submit a transaction in the simulator or enter a Transaction ID above to trace its deterministic decision path.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Configuration Tab -->
+                    <div class="tab-content" id="tab-config">
+                        <div class="config-section">
+                            <h3>1. Compliance Rules Registry</h3>
+                            <div class="table-responsive">
+                                <table class="config-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Rule Name</th>
+                                            <th>Risk Points</th>
+                                            <th>Description</th>
+                                            <th>Status</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="config-rules-tbody">
+                                        <!-- Loaded dynamically -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <hr class="divider">
+
+                        <div class="config-row-grid">
+                            <!-- Watchlist Editor -->
+                            <div class="config-col-card">
+                                <h3>2. Simulated Watchlist</h3>
+                                <form id="config-watchlist-form" class="config-inline-form">
+                                    <input type="text" id="wl-name" required placeholder="Entity Name (e.g. Victor Risky)">
+                                    <select id="wl-type" class="form-control">
+                                        <option value="INDIVIDUAL">Individual</option>
+                                        <option value="CORPORATION">Corporation</option>
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-primary">Add</button>
+                                </form>
+                                <div class="watchlist-chips-list" id="watchlist-chips">
+                                    <!-- Loaded dynamically -->
+                                </div>
+                            </div>
+
+                            <!-- Country Risk Editor -->
+                            <div class="config-col-card">
+                                <h3>3. Geographic Country Risks</h3>
+                                <form id="config-country-form" class="config-inline-form">
+                                    <input type="text" id="country-code" required maxlength="2" placeholder="FR" style="text-transform: uppercase;">
+                                    <input type="number" id="country-score" required min="0" max="100" placeholder="Score (0-100)">
+                                    <button type="submit" class="btn btn-sm btn-primary">Update</button>
+                                </form>
+                                <div class="country-badges-list" id="country-badges">
+                                    <!-- Loaded dynamically -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
